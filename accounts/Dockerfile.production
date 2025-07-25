@@ -1,0 +1,113 @@
+# Production-optimized Dockerfile with additional security hardening
+# This file includes extra optimizations for production deployments
+
+# Build stage with security scanning
+FROM node:20-alpine AS builder
+
+# Add metadata
+LABEL maintainer="FakeBank Team"
+LABEL description="FakeBank Accounts Microservice - Build Stage"
+
+# Install build dependencies and security tools
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    git \
+    && rm -rf /var/cache/apk/*
+
+WORKDIR /app
+
+# Copy package files for better layer caching
+COPY package*.json ./
+COPY tsconfig.json ./
+
+# Install dependencies with security audit
+RUN npm ci --no-audit --no-fund && \
+    npm audit --production || true
+
+# Copy source code
+COPY src/ ./src/
+COPY vitest.config.ts ./
+
+# Build the application with optimizations
+RUN npm run build
+
+# Remove devDependencies and clean cache
+RUN npm prune --production && \
+    npm cache clean --force
+
+# Security scan stage (optional, can be enabled in CI/CD)
+FROM node:20-alpine AS security-scan
+
+RUN apk add --no-cache npm
+WORKDIR /app
+COPY --from=builder /app/package*.json ./
+COPY --from=builder /app/node_modules ./node_modules
+
+# Run security audit (fails build if critical vulnerabilities found)
+RUN npm audit --production --audit-level=high
+
+# Production stage with minimal attack surface
+FROM node:20-alpine AS production
+
+# Add metadata
+LABEL maintainer="FakeBank Team"
+LABEL description="FakeBank Accounts Microservice"
+LABEL version="1.0.0"
+
+# Install only essential runtime dependencies
+RUN apk add --no-cache \
+    dumb-init \
+    curl \
+    && rm -rf /var/cache/apk/* \
+    && rm -rf /tmp/*
+
+# Create app directory
+WORKDIR /app
+
+# Create non-root user with specific UID/GID
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nodejs -u 1001 -G nodejs -s /bin/false
+
+# Copy application files with proper ownership
+COPY --from=builder --chown=nodejs:nodejs /app/package*.json ./
+COPY --from=builder --chown=nodejs:nodejs /app/node_modules ./node_modules
+COPY --from=builder --chown=nodejs:nodejs /app/dist ./dist
+
+# Create necessary directories
+RUN mkdir -p /app/data /app/logs && \
+    chown -R nodejs:nodejs /app && \
+    chmod 750 /app/data /app/logs
+
+# Remove unnecessary files and set permissions
+RUN find /app -name "*.map" -type f -delete && \
+    find /app -name "*.ts" -type f -delete && \
+    find /app -type f -exec chmod 644 {} \; && \
+    find /app -type d -exec chmod 755 {} \;
+
+# Switch to non-root user
+USER nodejs
+
+# Expose port (informational)
+EXPOSE 3002
+
+# Set production environment variables
+ENV NODE_ENV=production \
+    PORT=3002 \
+    LOG_LEVEL=info \
+    DATABASE_PATH=/app/data/accounts.db \
+    NODE_OPTIONS="--max-old-space-size=384 --enable-source-maps"
+
+# Health check with proper timeout
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD curl -f -s -o /dev/null -w "%{http_code}" http://localhost:3002/api/v1/health | grep -q "200" || exit 1
+
+# Security: Drop all capabilities
+USER 1001
+
+# Use dumb-init for proper signal handling
+ENTRYPOINT ["dumb-init", "--", "node"]
+
+# Start application with reduced permissions
+CMD ["--enable-source-maps", "dist/index.js"]

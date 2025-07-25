@@ -1,0 +1,18 @@
+version: '3.8'
+
+services:
+  risk-assessment:
+    build: .
+    container_name: risk-assessment
+    ports:
+      - "3009:3009"
+    environment:
+      - NODE_ENV=development
+      - PORT=3009
+      - CONSUMER_SERVICE_URL=http://host.docker.internal:3000
+      - ACCOUNT_SERVICE_URL=http://host.docker.internal:3002
+      - CREDIT_RATING_SERVICE_URL=http://host.docker.internal:3003
+      - SECURITY_SERVICE_URL=http://host.docker.internal:3001
+      - LOG_LEVEL=debug
+    volumes:
+      - ./data:/app/data

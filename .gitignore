@@ -1,0 +1,94 @@
+# Dependencies
+node_modules/
+*/node_modules/
+*/*/node_modules/
+
+# Build outputs
+dist/
+*/dist/
+*/*/dist/
+build/
+*/build/
+*.tsbuildinfo
+
+# Logs
+*.log
+logs/
+*/logs/
+
+# Databases
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+*/data/*.db
+
+# Data and lineage files
+./data/
+data/
+lineage.json
+**/lineage.json
+
+# Coverage
+coverage/
+*/coverage/
+.nyc_output/
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Package files
+*.tgz
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Compiled JavaScript and source maps (for TypeScript projects)
+*.js
+*.js.map
+*.d.ts
+*.d.ts.map
+
+# Keep specific files
+!*.config.js
+!*.config.cjs
+!register-paths.js
+!scripts/health-check.js
+!scripts/fix-imports.js
+!eslint.config.js
+!eslint.config.cjs
+!next.config.js
+!postcss.config.js
+!tailwind.config.js
+!vitest.config.js
+!jest.config.js
+
+# Next.js
+.next/
+out/
+.vercel
+
+# Test artifacts
+test-results/
+playwright-report/
+playwright/.cache/
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+
+# Docker
+docker-compose.override.yml

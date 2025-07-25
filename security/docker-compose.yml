@@ -1,0 +1,33 @@
+version: '3.8'
+
+services:
+  security:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fakebank-security
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=production
+      - PORT=3001
+      - JWT_SECRET=${JWT_SECRET:-demo-jwt-secret-change-in-production}
+      - JWT_EXPIRES_IN=1h
+      - DATABASE_PATH=/app/data/security.db
+    volumes:
+      - ./data:/app/data
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+        reservations:
+          cpus: '0.25'
+          memory: 128M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3001/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped

@@ -1,0 +1,51 @@
+# Production-specific Docker Compose configuration
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
+
+version: '3.8'
+
+services:
+  accounts:
+    build:
+      dockerfile: Dockerfile.production
+      target: production
+      no_cache: false
+    image: fakebank/accounts:${VERSION:-latest}
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: warn
+      ENABLE_SWAGGER: "false"
+      ENABLE_DETAILED_ERRORS: "false"
+    deploy:
+      mode: replicated
+      replicas: 2
+      update_config:
+        parallelism: 1
+        delay: 10s
+        failure_action: rollback
+        monitor: 30s
+        max_failure_ratio: 0.3
+      restart_policy:
+        condition: any
+        delay: 5s
+        max_attempts: 3
+        window: 120s
+      resources:
+        limits:
+          cpus: '0.75'
+          memory: 384M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "5m"
+        max-file: "5"
+        compress: "true"
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    sysctls:
+      - net.core.somaxconn=1024
+      - net.ipv4.tcp_syncookies=1

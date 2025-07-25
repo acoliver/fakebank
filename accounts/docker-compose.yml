@@ -1,0 +1,84 @@
+version: '3.8'
+
+services:
+  accounts:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: production
+      args:
+        NODE_ENV: production
+      cache_from:
+        - node:20-alpine
+    image: fakebank/accounts:latest
+    container_name: fakebank-accounts
+    hostname: accounts
+    ports:
+      - "3002:3002"
+    environment:
+      # Application settings
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: ${PORT:-3002}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      
+      # Database configuration
+      DATABASE_PATH: ${DATABASE_PATH:-/app/data/accounts.db}
+      
+      # Service dependencies
+      CONSUMER_SERVICE_URL: ${CONSUMER_SERVICE_URL:-http://consumer:3001}
+      SECURITY_SERVICE_URL: ${SECURITY_SERVICE_URL:-http://security:3000}
+      
+      # Additional settings
+      NODE_OPTIONS: ${NODE_OPTIONS:---max-old-space-size=384}
+      TZ: ${TZ:-UTC}
+    volumes:
+      # SQLite database volume
+      - accounts-data:/app/data
+      # Logs volume (optional, can be removed if logging to stdout only)
+      - accounts-logs:/app/logs
+    networks:
+      - fakebank-network
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3002/api/v1/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+    labels:
+      com.fakebank.service: "accounts"
+      com.fakebank.description: "FakeBank Accounts Microservice"
+      com.fakebank.version: "1.0.0"
+
+volumes:
+  accounts-data:
+    driver: local
+    labels:
+      com.fakebank.volume: "accounts-database"
+  accounts-logs:
+    driver: local
+    labels:
+      com.fakebank.volume: "accounts-logs"
+
+networks:
+  fakebank-network:
+    external: true
+    name: fakebank-network

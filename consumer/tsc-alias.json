@@ -1,0 +1,11 @@
+{
+  "replacers": {
+    "base-url": {
+      "enabled": false
+    },
+    "prefix": {
+      "enabled": true,
+      "addExtension": ".js"
+    }
+  }
+}

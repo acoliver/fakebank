@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  fakebankweb:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: fakebankweb
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://localhost:3000
+      - SECURITY_SERVICE_URL=http://security:3001
+      - ACCOUNTS_SERVICE_URL=http://accounts:3002
+      - CONSUMER_SERVICE_URL=http://consumer:3003
+      - CREDITRATING_SERVICE_URL=http://creditrating:3004
+      - RISKASSESSMENT_SERVICE_URL=http://riskassessment:3005
+      - JWT_SECRET=production-secret-key-please-change-this
+      - SESSION_SECRET=production-session-secret-please-change-this
+      - DATABASE_URL=file:/app/data/fakebankweb.db
+      - ENABLE_DEBUG_LOGGING=false
+    volumes:
+      - fakebankweb-data:/app/data
+    networks:
+      - fakebank-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/api/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  fakebankweb-data:
+
+networks:
+  fakebank-network:
+    external: true

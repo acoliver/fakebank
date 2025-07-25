@@ -1,0 +1,36 @@
+{
+  "name": "@fakebank/security-client",
+  "version": "1.0.0",
+  "description": "Client library for FakeBank Security Service",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.0.0"
+  },
+  "keywords": [
+    "fakebank",
+    "security",
+    "client",
+    "authentication",
+    "jwt"
+  ],
+  "author": "FakeBank Team",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fakebank/security.git",
+    "directory": "src/client"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

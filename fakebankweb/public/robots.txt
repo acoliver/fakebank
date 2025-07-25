@@ -1,0 +1,11 @@
+# FakeBank Customer Portal robots.txt
+# This is an internal application - block all crawlers
+
+User-agent: *
+Disallow: /
+
+# Allow access to health check endpoint
+Allow: /api/health
+
+# Sitemap location
+Sitemap: https://portal.fakebank.com/sitemap.xml

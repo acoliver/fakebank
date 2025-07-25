@@ -1,0 +1,1124 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "FakeBank Accounts Microservice API",
+    "version": "1.0.0",
+    "description": "RESTful API for managing bank accounts in the FakeBank system. This service handles account creation, updates, searches, and history tracking with role-based access control.",
+    "contact": {
+      "name": "FakeBank API Support",
+      "email": "api-support@fakebank.com"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3001",
+      "description": "Development server"
+    },
+    {
+      "url": "https://api.fakebank.com",
+      "description": "Production server"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Health check endpoints"
+    },
+    {
+      "name": "Accounts",
+      "description": "Account management operations"
+    }
+  ],
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Basic health check",
+        "description": "Returns basic health status of the service. No authentication required.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "timestamp": "2024-01-15T10:30:00.000Z"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health/detailed": {
+      "get": {
+        "tags": ["Health"],
+        "summary": "Detailed health check",
+        "description": "Returns detailed health information including database connectivity and memory usage. Requires authentication.",
+        "operationId": "getDetailedHealth",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detailed health information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailedHealthResponse"
+                },
+                "example": {
+                  "status": "ok",
+                  "timestamp": "2024-01-15T10:30:00.000Z",
+                  "database": {
+                    "status": "connected",
+                    "latency": 5
+                  },
+                  "memory": {
+                    "usage": "45%",
+                    "total": "1024MB",
+                    "free": "563MB"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts": {
+      "get": {
+        "tags": ["Accounts"],
+        "summary": "List all accounts",
+        "description": "Retrieves a paginated list of all accounts. Supports pagination and sorting.",
+        "operationId": "listAccounts",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PageParam"
+          },
+          {
+            "$ref": "#/components/parameters/LimitParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortByParam"
+          },
+          {
+            "$ref": "#/components/parameters/SortOrderParam"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of accounts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      },
+      "post": {
+        "tags": ["Accounts"],
+        "summary": "Create new account",
+        "description": "Creates a new account. Requires BRANCH_MANAGER or SUPERVISOR role.",
+        "operationId": "createAccount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccountRequest"
+              },
+              "examples": {
+                "credit": {
+                  "$ref": "#/components/examples/CreateCreditAccount"
+                },
+                "checking": {
+                  "$ref": "#/components/examples/CreateCheckingAccount"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/search": {
+      "post": {
+        "tags": ["Accounts"],
+        "summary": "Search accounts",
+        "description": "Search for accounts using various criteria including consumer ID, account number, type, and status.",
+        "operationId": "searchAccounts",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountSearchRequest"
+              },
+              "example": {
+                "accountType": "credit",
+                "status": "active",
+                "page": 1,
+                "limit": 20
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccountListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/by-number/{number}": {
+      "get": {
+        "tags": ["Accounts"],
+        "summary": "Get account by account number",
+        "description": "Retrieves a specific account using its account number.",
+        "operationId": "getAccountByNumber",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "required": true,
+            "description": "Account number",
+            "schema": {
+              "type": "string",
+              "example": "ACC123456789"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/consumer/{consumerId}": {
+      "get": {
+        "tags": ["Accounts"],
+        "summary": "Get accounts by consumer ID",
+        "description": "Retrieves all accounts belonging to a specific consumer.",
+        "operationId": "getAccountsByConsumer",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "consumerId",
+            "in": "path",
+            "required": true,
+            "description": "Consumer ID in format C-XXX-XXX-XXX",
+            "schema": {
+              "type": "string",
+              "pattern": "^C-\\d{3}-\\d{3}-\\d{3}$",
+              "example": "C-123-456-789"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of consumer accounts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Account"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{id}": {
+      "get": {
+        "tags": ["Accounts"],
+        "summary": "Get account by ID",
+        "description": "Retrieves a specific account using its unique ID.",
+        "operationId": "getAccountById",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Account ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      },
+      "put": {
+        "tags": ["Accounts"],
+        "summary": "Update account",
+        "description": "Updates an existing account. Requires BRANCH_MANAGER or SUPERVISOR role.",
+        "operationId": "updateAccount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Account ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAccountRequest"
+              },
+              "example": {
+                "status": "suspended",
+                "metadata": {
+                  "overdraftProtection": false
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Account updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Accounts"],
+        "summary": "Delete account",
+        "description": "Deletes an account. Requires SUPERVISOR role only.",
+        "operationId": "deleteAccount",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Account ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Account deleted successfully"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    },
+    "/api/v1/accounts/{id}/history": {
+      "get": {
+        "tags": ["Accounts"],
+        "summary": "Get account history",
+        "description": "Retrieves historical snapshots for an account.",
+        "operationId": "getAccountHistory",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Account ID",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "startDate",
+            "in": "query",
+            "description": "Start date for history (ISO 8601)",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2024-01-01T00:00:00Z"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "description": "End date for history (ISO 8601)",
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "example": "2024-12-31T23:59:59Z"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "Maximum number of records to return",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Account history",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountSnapshot"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT token obtained from the security service"
+      }
+    },
+    "parameters": {
+      "PageParam": {
+        "name": "page",
+        "in": "query",
+        "description": "Page number for pagination",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1
+        }
+      },
+      "LimitParam": {
+        "name": "limit",
+        "in": "query",
+        "description": "Number of items per page",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100,
+          "default": 20
+        }
+      },
+      "SortByParam": {
+        "name": "sortBy",
+        "in": "query",
+        "description": "Field to sort by",
+        "schema": {
+          "type": "string",
+          "enum": ["createdAt", "accountNumber", "accountType"],
+          "default": "createdAt"
+        }
+      },
+      "SortOrderParam": {
+        "name": "sortOrder",
+        "in": "query",
+        "description": "Sort order",
+        "schema": {
+          "type": "string",
+          "enum": ["asc", "desc"],
+          "default": "desc"
+        }
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "error"],
+            "description": "Health status"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Current server timestamp"
+          }
+        },
+        "required": ["status", "timestamp"]
+      },
+      "DetailedHealthResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["ok", "error"]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "database": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": ["connected", "disconnected", "error"]
+              },
+              "latency": {
+                "type": "number",
+                "description": "Database query latency in milliseconds"
+              }
+            }
+          },
+          "memory": {
+            "type": "object",
+            "properties": {
+              "usage": {
+                "type": "string",
+                "description": "Memory usage percentage"
+              },
+              "total": {
+                "type": "string",
+                "description": "Total available memory"
+              },
+              "free": {
+                "type": "string",
+                "description": "Free memory"
+              }
+            }
+          }
+        },
+        "required": ["status", "timestamp"]
+      },
+      "Account": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique account identifier"
+          },
+          "consumerId": {
+            "type": "string",
+            "pattern": "^C-\\d{3}-\\d{3}-\\d{3}$",
+            "description": "Consumer ID"
+          },
+          "accountNumber": {
+            "type": "string",
+            "description": "Unique account number"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/AccountType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "openedDate": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Date account was opened"
+          },
+          "closedDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Date account was closed"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/AccountMetadata"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "consumerId",
+          "accountNumber",
+          "accountType",
+          "status",
+          "openedDate",
+          "metadata",
+          "createdAt",
+          "updatedAt"
+        ]
+      },
+      "AccountType": {
+        "type": "string",
+        "enum": ["credit", "checking", "savings", "ira", "401k", "mortgage"],
+        "description": "Type of account"
+      },
+      "AccountStatus": {
+        "type": "string",
+        "enum": ["active", "suspended", "closed"],
+        "description": "Current account status"
+      },
+      "AccountMetadata": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/CreditAccountMetadata"
+          },
+          {
+            "$ref": "#/components/schemas/DepositAccountMetadata"
+          },
+          {
+            "$ref": "#/components/schemas/InvestmentAccountMetadata"
+          },
+          {
+            "$ref": "#/components/schemas/MortgageAccountMetadata"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "accountType"
+        }
+      },
+      "CreditAccountMetadata": {
+        "type": "object",
+        "properties": {
+          "issuer": {
+            "type": "string",
+            "enum": ["visa", "mastercard", "amex", "discover"]
+          },
+          "creditLimit": {
+            "type": "number",
+            "minimum": 0
+          },
+          "apr": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "annualFee": {
+            "type": "number",
+            "minimum": 0
+          },
+          "rewardsProgram": {
+            "type": "string",
+            "nullable": true
+          },
+          "expiryDate": {
+            "type": "string",
+            "pattern": "^\\d{2}/\\d{2}$",
+            "description": "Card expiry date in MM/YY format"
+          },
+          "cvv": {
+            "type": "string",
+            "pattern": "^\\d{3,4}$",
+            "description": "Card CVV code"
+          }
+        },
+        "required": ["issuer", "creditLimit", "apr", "annualFee", "expiryDate", "cvv"]
+      },
+      "DepositAccountMetadata": {
+        "type": "object",
+        "properties": {
+          "accountSubtype": {
+            "type": "string",
+            "enum": ["checking", "savings"]
+          },
+          "overdraftProtection": {
+            "type": "boolean"
+          },
+          "minimumBalance": {
+            "type": "number",
+            "minimum": 0,
+            "nullable": true
+          },
+          "monthlyFee": {
+            "type": "number",
+            "minimum": 0,
+            "nullable": true
+          }
+        },
+        "required": ["accountSubtype", "overdraftProtection"]
+      },
+      "InvestmentAccountMetadata": {
+        "type": "object",
+        "properties": {
+          "accountSubtype": {
+            "type": "string",
+            "enum": ["ira", "401k"]
+          },
+          "employer": {
+            "type": "string",
+            "nullable": true
+          },
+          "vestingSchedule": {
+            "type": "string",
+            "nullable": true
+          },
+          "matchPercentage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "nullable": true
+          }
+        },
+        "required": ["accountSubtype"]
+      },
+      "MortgageAccountMetadata": {
+        "type": "object",
+        "properties": {
+          "propertyAddress": {
+            "type": "string"
+          },
+          "loanAmount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "interestRate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "termMonths": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "escrowBalance": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": ["propertyAddress", "loanAmount", "interestRate", "termMonths"]
+      },
+      "AccountSnapshot": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "statementDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "statementBalance": {
+            "type": "number"
+          },
+          "paymentAmount": {
+            "type": "number",
+            "nullable": true
+          },
+          "interestCharged": {
+            "type": "number",
+            "nullable": true
+          },
+          "feesCharged": {
+            "type": "number",
+            "nullable": true
+          },
+          "accountStatus": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "accountId",
+          "statementDate",
+          "statementBalance",
+          "accountStatus",
+          "createdAt"
+        ]
+      },
+      "CreateAccountRequest": {
+        "type": "object",
+        "properties": {
+          "consumerId": {
+            "type": "string",
+            "pattern": "^C-\\d{3}-\\d{3}-\\d{3}$",
+            "description": "Consumer ID"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/AccountType"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/AccountMetadata"
+          }
+        },
+        "required": ["consumerId", "accountType", "metadata"]
+      },
+      "UpdateAccountRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "metadata": {
+            "type": "object",
+            "description": "Partial metadata updates"
+          }
+        },
+        "minProperties": 1
+      },
+      "AccountSearchRequest": {
+        "type": "object",
+        "properties": {
+          "consumerId": {
+            "type": "string",
+            "pattern": "^C-\\d{3}-\\d{3}-\\d{3}$"
+          },
+          "accountNumber": {
+            "type": "string"
+          },
+          "accountType": {
+            "$ref": "#/components/schemas/AccountType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccountStatus"
+          },
+          "consumerName": {
+            "type": "string",
+            "minLength": 2
+          },
+          "includeClosed": {
+            "type": "boolean",
+            "default": false
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20
+          },
+          "sortBy": {
+            "type": "string",
+            "enum": ["createdAt", "accountNumber", "accountType"]
+          },
+          "sortOrder": {
+            "type": "string",
+            "enum": ["asc", "desc"],
+            "default": "desc"
+          }
+        }
+      },
+      "AccountListResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Account"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "total": {
+                "type": "integer"
+              },
+              "totalPages": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Error type"
+          },
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          },
+          "details": {
+            "type": "object",
+            "nullable": true,
+            "description": "Additional error details"
+          }
+        },
+        "required": ["error", "message"]
+      }
+    },
+    "examples": {
+      "CreateCreditAccount": {
+        "summary": "Create a credit card account",
+        "value": {
+          "consumerId": "C-123-456-789",
+          "accountType": "credit",
+          "metadata": {
+            "issuer": "visa",
+            "creditLimit": 5000,
+            "apr": 18.99,
+            "annualFee": 0,
+            "rewardsProgram": "Cash Back",
+            "expiryDate": "12/28",
+            "cvv": "123"
+          }
+        }
+      },
+      "CreateCheckingAccount": {
+        "summary": "Create a checking account",
+        "value": {
+          "consumerId": "C-123-456-789",
+          "accountType": "checking",
+          "metadata": {
+            "accountSubtype": "checking",
+            "overdraftProtection": true,
+            "minimumBalance": 100,
+            "monthlyFee": 12
+          }
+        }
+      }
+    },
+    "responses": {
+      "ValidationError": {
+        "description": "Validation error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Validation Error",
+              "message": "Invalid request parameters",
+              "details": {
+                "field": "consumerId",
+                "reason": "Must match pattern C-XXX-XXX-XXX"
+              }
+            }
+          }
+        }
+      },
+      "UnauthorizedError": {
+        "description": "Authentication required",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Unauthorized",
+              "message": "Authentication required"
+            }
+          }
+        }
+      },
+      "ForbiddenError": {
+        "description": "Insufficient permissions",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Forbidden",
+              "message": "Insufficient permissions to perform this action"
+            }
+          }
+        }
+      },
+      "NotFoundError": {
+        "description": "Resource not found",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Not Found",
+              "message": "Account with id 123e4567-e89b-12d3-a456-426614174000 not found"
+            }
+          }
+        }
+      }
+    }
+  }
+}

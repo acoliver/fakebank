@@ -1,0 +1,103 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Test files and coverage
+test/
+coverage/
+.nyc_output/
+*.test.ts
+*.spec.ts
+__tests__/
+vitest.config.ts
+
+# Development files
+.env
+.env.local
+.env.development
+.env.test
+.env*.local
+*.env
+
+# Build artifacts (we build in Docker)
+dist/
+build/
+*.tsbuildinfo
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Git files
+.git/
+.gitignore
+.gitattributes
+
+# Documentation
+docs/
+*.md
+!README.md
+project-plans/
+
+# CI/CD files
+.github/
+.gitlab-ci.yml
+.circleci/
+jenkins/
+azure-pipelines.yml
+
+# Docker files (not needed inside container)
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Logs
+logs/
+*.log
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+
+# Development tools
+nodemon.json
+.eslintrc*
+.prettierrc*
+.editorconfig
+tsconfig.tsbuildinfo
+
+# Scripts (unless needed for runtime)
+scripts/
+
+# Client package (separate deployment)
+client/
+
+# Package manager files (except package.json and package-lock.json)
+yarn.lock
+pnpm-lock.yaml
+.pnp.*
+.yarn/
+
+# Miscellaneous
+*.orig
+*.rej
+*.bak
+.cache/

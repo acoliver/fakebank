@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  credit-rating:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fakebank-credit-rating
+    ports:
+      - "3003:3003"
+    environment:
+      - NODE_ENV=development
+      - PORT=3003
+      - DATABASE_PATH=/app/data/credit-rating.db
+      - SECURITY_SERVICE_URL=http://security:3001
+      - USE_MOCK_SECURITY=false
+      - LOG_LEVEL=info
+      - CORS_ORIGIN=*
+    volumes:
+      - credit-data:/app/data
+      - ./src:/app/src:ro
+      - ./dist:/app/dist
+    networks:
+      - fakebank-network
+    depends_on:
+      - security
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+
+  security:
+    image: fakebank/security-service:latest
+    container_name: fakebank-security
+    ports:
+      - "3001:3001"
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+    networks:
+      - fakebank-network
+    restart: unless-stopped
+
+volumes:
+  credit-data:
+    driver: local
+
+networks:
+  fakebank-network:
+    driver: bridge
